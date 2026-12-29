@@ -253,7 +253,14 @@
     if (text.trim() && price === null) status = "Wpisz cenę większą od zera, np. 149,99.";
     else if (price === null) status = "Wpisz cenę karnetu, żeby zobaczyć koszt wejścia.";
     else if (!visits) status = "Dodaj pierwsze wejście, żeby zobaczyć wynik.";
-    else status = `Po następnym wejściu: ${money(price / (visits + 1))} zł.`;
+    else {
+      status = `Po następnym wejściu: ${money(price / (visits + 1))} zł.`;
+      if (visits > 1) {
+        // Różnica kwot zaokrąglonych do groszy, żeby zgadzała się z tablicą.
+        const drop = money((price / (visits - 1)).toFixed(2) - (price / visits).toFixed(2));
+        status = `Cena wejścia spadła o ${drop === "0,00" ? "mniej niż 0,01" : drop} zł. ${status}`;
+      }
+    }
     if (!storageOk) status += " Przeglądarka blokuje zapis, więc dane znikną po zamknięciu strony.";
     $("status").textContent = status;
 
