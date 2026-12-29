@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ile kosztuje mnie siłownia</title>
+<style>
+  :root {
+    --wall: #c9d3d0;
+    --floor: #c58f52;
+    --floor-line: #b37e44;
+    --board: #14382f;
+    --screen: #07110e;
+    --unlit: #14231e;
+    --paint: #f4f6ef;
+    --amber: #ffb81f;
+    --red: #ff4b33;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px 16px;
+    color: var(--paint);
+    font-family: Bahnschrift, "DIN Condensed", "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
+    font-stretch: condensed;
+    /* ściana hali i parkiet */
+    background:
+      linear-gradient(var(--wall) 0 72%, #f4f6ef 72% 73%, transparent 73%),
+      repeating-linear-gradient(90deg, var(--floor) 0 68px, var(--floor-line) 68px 70px);
+    background-attachment: fixed;
+  }
+  main { width: min(100%, 860px); }
+
+  .board {
+    background: var(--board);
+    border: 6px solid var(--paint);
+    outline: 8px solid #0c241e;
+    border-radius: 4px;
+    margin: 8px;
+    padding: clamp(14px, 3vw, 28px);
+  }
+  h1 {
+    margin: 0 0 clamp(12px, 2.5vw, 22px);
+    text-align: center;
+    font-size: clamp(1.5rem, 5.4vw, 2.7rem);
+    line-height: 1.1;
+    font-weight: 700;
+  }
+  .label {
+    display: block;
+    margin-bottom: 8px;
+    text-align: center;
+    font-size: clamp(1.05rem, 2.8vw, 1.4rem);
+    font-weight: 600;
+  }
+  .screen {
+    background: var(--screen);
+    border: 3px solid #0a1d18;
+    border-radius: 4px;
+    padding: clamp(10px, 2.4vw, 20px);
+  }
+  .digits { display: block; width: 100%; }
+  .digits polygon, .digits circle { fill: var(--unlit); }
+  .digits .on { fill: var(--lit); }
+  #cost { --lit: var(--amber); height: clamp(110px, 32vw, 250px); }
+  #visits { --lit: var(--red); height: 64px; }
+
+  #status {
+    min-height: 1.4em;
+    margin: 12px 0 18px;
+    text-align: center;
+    font-size: clamp(1.05rem, 2.6vw, 1.25rem);
+    line-height: 1.4;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 3vw, 28px); }
+  .row .screen {
+    height: 92px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #price {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--paint);
+    caret-color: var(--amber);
+    font: inherit;
+    font-size: clamp(1.8rem, 7vw, 3rem);
+    font-weight: 700;
+    text-align: right;
+  }
+  #price::placeholder { color: #7f978e; }
+  .unit { font-size: 1.5rem; }
+  .price-screen { cursor: text; }
+  .price-screen:focus-within { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible { outline: 4px solid var(--amber); outline-offset: 3px; }
+  #add {
+    width: 100%;
+    margin-top: 22px;
+    padding: 24px 16px;
+    border: 0;
+    border-radius: 6px;
+    background: #c9250f;
+    color: #fff;
+    box-shadow: 0 8px 0 #7d1507;
+    font-size: clamp(1.7rem, 6.5vw, 2.8rem);
+    font-weight: 700;
+    line-height: 1.1;
+    touch-action: manipulation;
+  }
+  #add:hover { background: #d92c14; }
+  #add:active { transform: translateY(6px); box-shadow: 0 2px 0 #7d1507; }
+  .tools { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .tools button {
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 2px solid var(--paint);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--paint);
+    font-size: 1.05rem;
+  }
+  .tools button:hover:enabled { background: var(--paint); color: var(--board); }
+  .tools button:disabled { opacity: .45; cursor: default; }
+</style>
+</head>
+<body>
+<main class="board">
+  <h1>Ile kosztuje mnie siłownia</h1>
+
+  <span class="label">Koszt jednego wejścia (zł)</span>
+  <div class="screen"><svg id="cost" class="digits" role="img"></svg></div>
+  <p id="status" role="status"></p>
+
+  <div class="row">
+    <div>
+      <label class="label" for="price">Cena karnetu</label>
+      <label class="screen price-screen">
+        <input id="price" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="0,00" aria-describedby="status">
+        <span class="unit">zł</span>
+      </label>
+    </div>
+    <div>
+      <span class="label">Liczba wejść</span>
+      <div class="screen"><svg id="visits" class="digits" role="img"></svg></div>
+    </div>
+  </div>
+
+  <button id="add" type="button">Byłem na siłowni</button>
+  <div class="tools">
+    <button id="undo" type="button">Cofnij wejście</button>
+    <button id="reset" type="button">Wyzeruj wejścia</button>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const KEY_VISITS = "silownia.wejscia";
+  const KEY_PRICE = "silownia.cena";
+
+  // Gdy przeglądarka blokuje zapis, strona działa dalej na danych w pamięci.
+  const memory = {};
+  let storageOk = true;
+  function load(key) {
+    try { return localStorage.getItem(key) ?? memory[key] ?? ""; }
+    catch { storageOk = false; return memory[key] ?? ""; }
+  }
+  function save(key, value) {
+    memory[key] = String(value);
+    try { localStorage.setItem(key, value); storageOk = true; }
+    catch { storageOk = false; }
+  }
+
+  function getVisits() {
+    const n = Number(load(KEY_VISITS));
+    return Number.isSafeInteger(n) && n > 0 ? n : 0;
+  }
+
+  // Przyjmuje "149", "149,99", "149.99" i "1 200"; w innym razie zwraca null.
+  function parsePrice(text) {
+    const t = text.replace(/\s/g, "").replace(",", ".");
+    if (!/^\d+(\.\d{0,2})?$/.test(t)) return null;
+    const n = Number(t);
+    return n > 0 ? n : null;
+  }
+
+  const money = n => n.toFixed(2).replace(".", ",");
+
+  // Cyfry siedmiosegmentowe
+  const hor = y => `6,${y} 11,${y - 5} 45,${y - 5} 50,${y} 45,${y + 5} 11,${y + 5}`;
+  const ver = (x, y) => `${x},${y} ${x + 5},${y + 5} ${x + 5},${y + 38} ${x},${y + 43} ${x - 5},${y + 38} ${x - 5},${y + 5}`;
+  const SEGMENTS = {
+    a: hor(5), b: ver(51, 6), c: ver(51, 51), d: hor(95),
+    e: ver(5, 51), f: ver(5, 6), g: hor(50)
+  };
+  const GLYPHS = {
+    0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc",
+    5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg",
+    "-": "g", " ": ""
+  };
+
+  function drawDigits(svg, text, label) {
+    let x = 0, out = "";
+    for (const ch of text) {
+      if (ch === ",") {
+        out += `<circle class="on" cx="${x + 1}" cy="94" r="6"/>`;
+        x += 14;
+        continue;
+      }
+      out += `<g transform="translate(${x} 0)">`;
+      for (const s in SEGMENTS) {
+        out += `<polygon points="${SEGMENTS[s]}"${GLYPHS[ch].includes(s) ? ' class="on"' : ""}/>`;
+      }
+      out += "</g>";
+      x += 68;
+    }
+    svg.setAttribute("viewBox", `0 0 ${x - 12} 100`);
+    svg.setAttribute("aria-label", label);
+    svg.innerHTML = out;
+  }
+
+  function render() {
+    const visits = getVisits();
+    const text = $("price").value;
+    const price = parsePrice(text);
+    const ready = price !== null && visits > 0;
+    const cost = ready ? money(price / visits) : "--,--";
+
+    drawDigits($("cost"), cost.padStart(6, " "), ready ? `${cost} zł za wejście` : "Brak wyniku");
+    drawDigits($("visits"), String(visits).padStart(3, " "), String(visits));
+
+    let status;
+    if (text.trim() && price === null) status = "Wpisz cenę większą od zera, np. 149,99.";
+    else if (price === null) status = "Wpisz cenę karnetu, żeby zobaczyć koszt wejścia.";
+    else if (!visits) status = "Dodaj pierwsze wejście, żeby zobaczyć wynik.";
+    else status = `Po następnym wejściu: ${money(price / (visits + 1))} zł.`;
+    if (!storageOk) status += " Przeglądarka blokuje zapis, więc dane znikną po zamknięciu strony.";
+    $("status").textContent = status;
+
+    $("price").setAttribute("aria-invalid", String(!!text.trim() && price === null));
+    $("undo").disabled = $("reset").disabled = visits === 0;
+  }
+
+  function setVisits(n) {
+    save(KEY_VISITS, n);
+    render();
+  }
+
+  $("add").addEventListener("click", () => setVisits(getVisits() + 1));
+  $("undo").addEventListener("click", () => setVisits(Math.max(0, getVisits() - 1)));
+  $("reset").addEventListener("click", () => {
+    if (confirm("Wyzerować liczbę wejść? Cena karnetu zostanie.")) setVisits(0);
+  });
+  $("price").addEventListener("input", () => {
+    save(KEY_PRICE, $("price").value);
+    render();
+  });
+  // Zmiana w innej karcie przeglądarki
+  window.addEventListener("storage", () => {
+    $("price").value = load(KEY_PRICE);
+    render();
+  });
+
+  $("price").value = load(KEY_PRICE);
+  render();
+</script>
+</body>
+</html>
