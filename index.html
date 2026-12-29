@@ -121,6 +121,13 @@
   }
   #add:hover { background: #d92c14; }
   #add:active { transform: translateY(6px); box-shadow: 0 2px 0 #7d1507; }
+  #add[aria-disabled="true"] {
+    background: #45544e;
+    box-shadow: 0 8px 0 #26322d;
+    transform: none;
+    cursor: not-allowed;
+    font-variant-numeric: tabular-nums;
+  }
   .tools { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
   .tools button {
     min-height: 44px;
@@ -168,6 +175,8 @@
   const $ = id => document.getElementById(id);
   const KEY_VISITS = "silownia.wejscia";
   const KEY_PRICE = "silownia.cena";
+  const KEY_LAST = "silownia.ostatnie";
+  const COOLDOWN = 60000; // minuta przerwy między wejściami
 
   // Gdy przeglądarka blokuje zapis, strona działa dalej na danych w pamięci.
   const memory = {};
@@ -250,14 +259,35 @@
 
     $("price").setAttribute("aria-invalid", String(!!text.trim() && price === null));
     $("undo").disabled = $("reset").disabled = visits === 0;
+    renderButton();
   }
 
-  function setVisits(n) {
+  // Ile milisekund zostało do końca blokady (0 = można dodać wejście).
+  function cooldownLeft() {
+    const left = Number(load(KEY_LAST)) + COOLDOWN - Date.now();
+    // Więcej niż minuta oznacza cofnięty zegar, wtedy nie blokujemy.
+    return left > 0 && left <= COOLDOWN ? left : 0;
+  }
+
+  let timer;
+  function renderButton() {
+    clearTimeout(timer);
+    const left = cooldownLeft();
+    $("add").setAttribute("aria-disabled", String(left > 0));
+    $("add").textContent = left ? `Odczekaj ${Math.ceil(left / 1000)} s` : "Byłem na siłowni";
+    if (left) timer = setTimeout(renderButton, left % 1000 || 1000);
+  }
+
+  // Cofnięcie i wyzerowanie zdejmują blokadę, bo usuwają ostatnie wejście.
+  function setVisits(n, last = 0) {
+    save(KEY_LAST, last);
     save(KEY_VISITS, n);
     render();
   }
 
-  $("add").addEventListener("click", () => setVisits(getVisits() + 1));
+  $("add").addEventListener("click", () => {
+    if (!cooldownLeft()) setVisits(getVisits() + 1, Date.now());
+  });
   $("undo").addEventListener("click", () => setVisits(Math.max(0, getVisits() - 1)));
   $("reset").addEventListener("click", () => {
     if (confirm("Wyzerować liczbę wejść? Cena karnetu zostanie.")) setVisits(0);
